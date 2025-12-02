@@ -1,0 +1,72 @@
+from PIL import Image, ExifTags
+import os
+
+def cargar_imagen(ruta_completa):
+    # Verifica si el archivo existe
+    if not os.path.isfile(ruta_completa):
+        print(f"\n❌ Archivo no encontrado: {ruta_completa}")
+        print("🔎 Verifica que la ruta incluya el nombre del archivo y su extensión (.jpg, .png, etc.)")
+        return None
+    try:
+        imagen = Image.open(ruta_completa)
+        print(f"\n📂 Imagen cargada correctamente: {ruta_completa}")
+        return imagen
+    except Exception as e:
+        print(f"\n⚠️ Error al abrir la imagen:\n{e}")
+        return None
+
+def leer_metadatos(imagen):
+    metadatos = {}
+    try:
+        info = imagen._getexif()
+        if info:
+            for tag, valor in info.items():
+                nombre = ExifTags.TAGS.get(tag, tag)
+                metadatos[nombre] = valor
+        else:
+            print("ℹ️ La imagen no contiene metadatos EXIF.")
+    except Exception as e:
+        print(f"⚠️ Error al leer metadatos: {e}")
+    return metadatos
+
+def analizar_imagen(imagen):
+    sospechoso = False
+    resultado = []
+
+    # Verificar resolución
+    ancho, alto = imagen.size
+    print(f"\n📐 Resolución detectada: {ancho}x{alto}")
+    if ancho >= 1024 and alto >= 1024:
+        resultado.append("Resolución alta detectada")
+        sospechoso = True
+
+    # Verificar metadatos
+    metadatos = leer_metadatos(imagen)
+    if not metadatos:
+        resultado.append("Sin metadatos EXIF")
+        sospechoso = True
+    else:
+        software = metadatos.get("Software", "").lower()
+        if software:
+            print(f"🧾 Software detectado en metadatos: {software}")
+        if "midjourney" in software or "dall" in software:
+            resultado.append(f"Software sospechoso detectado: {software}")
+            sospechoso = True
+
+    # Mostrar diagnóstico
+    print("\n📊 Resultado del análisis:")
+    for r in resultado:
+        print(f"- {r}")
+    print("⚠️ Posible imagen generada por IA" if sospechoso else "✅ Imagen probablemente auténtica")
+
+def menu():
+    print("🧪 VeriMedia – Detector de imágenes IA")
+    print("💡 Ingresa la ruta completa del archivo, incluyendo el nombre y la extensión.")
+    print("Ejemplo: C:\\Users\\Gabriel\\Pictures\\foto.jpg")
+    ruta = input("> ")
+    imagen = cargar_imagen(ruta)
+    if imagen:
+        analizar_imagen(imagen)
+
+if __name__ == "__main__":
+    menu()
